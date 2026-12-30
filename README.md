@@ -1,138 +1,83 @@
-# Download Protected View-Only Files from Google Drive
+# Download a View-Only Google Drive File as PDF
 
-This repository provides a simple script to download protected or view-only files from Google Drive. The script leverages the jsPDF library to capture images displayed in a preview and compiles them into a downloadable PDF file.
+This project contains a browser script that converts the pages currently visible in a Google Drive preview into a PDF. It uses the jsPDF library and works on the Google Drive preview page.
 
-## Features
-- Works with view-only or protected Google Drive files.
-- Converts images from the preview into a downloadable PDF.
-- Supports Google Chrome, Firefox, Microsoft Edge, and Apple Safari.
+> **Use only for files you own or are allowed to download.** This project is for educational use and does not change Google Drive's access permissions.
 
-## Usage
+## Before you begin
 
-1. Open or Preview Any view-only or protected files from google drive on your web browser.
+- Open the file in Google Drive and keep it in the preview window.
+- Sign in if the file requires account access.
+- Allow pop-ups and downloads for Google Drive.
+- Keep the tab open while PDF generation is running.
 
-2. Open Developer Console.
-    If you are previewing in Google Chrome or Firefox
-    Press Shift + Ctrl + J ( on Windows / Linux) or Option + ⌘  + J (on Mac)
-    If you are previewing in Microsoft Edge
-    Press Shift + Ctrl + I
-    If you are previewing in Apple Safari
-    Press Option + ⌘ + C
-    Then you will find yourself inside the developer tools.
+## Quick start
 
-3.  Navigate to the "Console" tab.
+### 1. Open the browser developer console
 
-4.  Type `'allow pasting'` (with quotes) and press Enter.
+| Browser | Windows or Linux | macOS |
+| --- | --- | --- |
+| Google Chrome | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>J</kbd> |
+| Microsoft Edge | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>J</kbd> |
+| Mozilla Firefox | <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>K</kbd> |
+| Apple Safari | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>C</kbd> | <kbd>Command</kbd>+<kbd>Option</kbd>+<kbd>C</kbd> |
 
-4.  Paste below code and press Enter:
+In Safari, enable **Develop → Show JavaScript Console** first.
 
-        (function() {
-          const IMG_SELECTOR = 'img[src^="blob:"]';
+### 2. Open the Console tab
 
-          const getPages = function() {
-            const images = [...document.querySelectorAll(IMG_SELECTOR)];
-            if(images.length === 0) {
-              throw new Error("No images found");
-            }
-            const firstPage = images[0].parentElement;
-            const className = firstPage.className;
-            if(!className || className.match(/\s/)) {
-              throw new Error("Couldn't identify CSS class name of page placeholders");
-            }
+In the developer tools panel, select **Console**.
 
-            return [...firstPage.parentElement.querySelectorAll(`:scope > .${CSS.escape(className)}`)];
-          }
+### 3. Allow pasted code
 
-          const buildPDF = async function() {
-            let pdf;
+Browsers may block pasting into the Console as a safety measure. If prompted, type the following exactly and press <kbd>Enter</kbd>:
 
-            // Generate a PDF from images with "blob:" sources.
-            for(const page of getPages()) {
-              const img = await getImage(page);
-              const width = img.naturalWidth;
-              const height = img.naturalHeight;
+```text
+allow pasting
+```
 
-              if(!pdf) {
-                pdf = new jsPDF({ unit: 'px', format: [width, height] });
-              }
-              else {
-                pdf.addPage([width, height]);
-              }
+Do not include quotation marks.
 
-              const canvasElement = document.createElement('canvas');
-              const con = canvasElement.getContext("2d");
-              canvasElement.width = width;
-              canvasElement.height = height;
-              con.drawImage(img, 0, 0, width, height);
-              const imgData = canvasElement.toDataURL("image/jpeg", 1.0);
-              pdf.addImage(imgData, 'JPEG', 0, 0, width, height);
-            }
+### 4. Run the script
 
-            return pdf;
-          };
+Open [`view-only-file-download-script.js`](view-only-file-download-script.js), copy its complete contents, and paste them into the Console. Press <kbd>Enter</kbd>.
 
-          // Get the image on the specified page if it's already loaded, or wait for it to load
-          const getImage = async function(page) {
-            const img = page.querySelector(IMG_SELECTOR) || await loadImage(page);
-            if(img.complete) {
-              return img;
-            }
-            return new Promise((resolve, reject) => {
-              img.onload = () => resolve(img);
-              img.onerror = (e) => reject(e);
-            });
-          };
+The script downloads a file named `download.pdf`. Large files may take several minutes.
 
-          // Scroll to the page and wait for the image to load
-          const loadImage = function(page) {
-            return new Promise((resolve, _reject) => {
-              const mutationCallback = (_, observer) => {
-                const img = page.querySelector(IMG_SELECTOR);
-                if(img) {
-                  observer.disconnect();
-                  resolve(img);
-                }
-              };
-              new MutationObserver(mutationCallback).observe(page, { childList: true, attributes: true, subtree: true });
-              page.scrollIntoView();
-            });
-          }
+## Google Docs and Google Slides links
 
-          const downloadPDF = function() {
-            buildPDF()
-              .then(pdf => {
-                pdf.save("download.pdf");
-              })
-              .catch((e) => {
-                console.log(e);
-                alert(e);
-              });
-          }
+For a Google Docs or Google Slides preview URL, you may need to replace the document type in the `/preview` address with `file`.
 
-          let trustedURL;
-          if (window.trustedTypes && trustedTypes.createPolicy) {
-              const policy = trustedTypes.createPolicy('myPolicy', {
-                  createScriptURL: (input) => {
-                      return input;
-                  }
-              });
-              trustedURL = policy.createScriptURL('https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.3.2/jspdf.min.js');
-          } else {
-              trustedURL = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.3.2/jspdf.min.js';
-          }
+For example:
 
-          // Load the jsPDF library using the trusted URL.
-          const jspdf = document.createElement("script");
-          jspdf.onload = downloadPDF;
-          jspdf.src = trustedURL;
-          document.body.appendChild(jspdf);
-        })();
+```text
+.../document/d/.../preview
+.../presentation/d/.../preview
+```
 
-5. Now, the pdf file start to download. This might take a few minutes depending on the file size.
-## If you want to downlaod any protected file from google docs 
-1. <img width="1532" height="57" alt="image" src="https://github.com/user-attachments/assets/64bb5002-20e7-47c9-9f65-bd5bd38b9f74" />
- Place holder like prsentation/document in the link should be changed to file
-2.<img width="1552" height="66" alt="image" src="https://github.com/user-attachments/assets/3ed8866c-d79b-4035-9f78-61074a7fd075" />
-and use the same Script
+Change `document` or `presentation` to `file`, then open the modified URL:
+
+```text
+.../file/d/.../preview
+```
+
+If this modified address is not part of the normal preview URL, or the page does not load, use the original Google Drive preview URL and run the script again.
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| **No images found** | Wait for the preview to finish loading, then run the script again. |
+| **Couldn't identify CSS class name of page placeholders** | Reload the preview and try again. Google Drive may have changed its page layout. |
+| **Console says `allow pasting` is unknown** | Type `allow pasting` exactly as plain text, without quotes. |
+| **Nothing downloads** | Check your browser's download or pop-up settings and approve the download. |
+| **Only some pages appear** | Scroll through the document once, wait for each page to load, and rerun the script. |
+| **Script does not start** | Confirm that you copied the full contents of `view-only-file-download-script.js` and that you are on the Google Drive preview tab. |
+
+## How it works
+
+The script finds rendered preview images, waits for them to load, converts each image to JPEG, and adds each page to a PDF with jsPDF.
+
 ## Disclaimer
-This script is intended for educational purposes only. Please respect copyright laws and the terms of service of Google Drive.
+
+This project is provided for educational purposes. Respect copyright, Google Drive terms of service, and the file owner's sharing and download permissions.
