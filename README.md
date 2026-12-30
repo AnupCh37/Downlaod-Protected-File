@@ -129,6 +129,10 @@ This repository provides a simple script to download protected or view-only file
         })();
 
 5. Now, the pdf file start to download. This might take a few minutes depending on the file size.
-
+## If you want to downlaod any protected file from google docs 
+1. <img width="1532" height="57" alt="image" src="https://github.com/user-attachments/assets/64bb5002-20e7-47c9-9f65-bd5bd38b9f74" />
+ Place holder like prsentation/document in the link should be changed to file
+2.<img width="1552" height="66" alt="image" src="https://github.com/user-attachments/assets/3ed8866c-d79b-4035-9f78-61074a7fd075" />
+and use the same Script
 ## Disclaimer
 This script is intended for educational purposes only. Please respect copyright laws and the terms of service of Google Drive.
